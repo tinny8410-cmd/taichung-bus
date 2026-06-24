@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台中公車學習APP</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Noto Sans TC", "微軟正黑體", "Microsoft JhengHei", sans-serif;
+    background: #f5f5f0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 460px;
+    padding: 16px;
+  }
+
+  /* 畫面切換 */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* 標題 */
+  .title {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #1a1a1a;
+  }
+  .subtitle {
+    font-size: 17px;
+    color: #666;
+    margin-bottom: 20px;
+  }
+
+  /* 大按鈕（主選單用） */
+  .big-btn {
+    width: 100%;
+    padding: 20px 16px;
+    margin: 10px 0;
+    border-radius: 16px;
+    border: 2px solid #ddd;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1a1a1a;
+    transition: background 0.15s, transform 0.1s;
+    text-align: left;
+  }
+  .big-btn:hover { background: #f0f0f0; }
+  .big-btn:active { transform: scale(0.98); }
+  .big-btn .icon { font-size: 36px; width: 48px; text-align: center; flex-shrink: 0; }
+
+  /* 步驟框 */
+  .step-box {
+    background: #fff;
+    border: 2px solid #ddd;
+    border-radius: 16px;
+    padding: 20px;
+    margin: 10px 0;
+    font-size: 18px;
+    color: #1a1a1a;
+    line-height: 1.9;
+  }
+
+  /* 步驟編號列 */
+  .step-row {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+  .step-num {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: #E1F5EE;
+    color: #085041;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+    margin-right: 14px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .step-content {
+    font-size: 19px;
+    line-height: 1.7;
+    padding-top: 6px;
+  }
+  .step-content strong { color: #085041; }
+
+  /* 提示框 - 綠（可以做） */
+  .good-box {
+    background: #E1F5EE;
+    border: 2px solid #1D9E75;
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin: 10px 0;
+    font-size: 18px;
+    color: #085041;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    line-height: 1.7;
+  }
+  .good-box .box-icon { font-size: 24px; flex-shrink: 0; }
+
+  /* 提示框 - 紅（禁止/危險） */
+  .danger-box {
+    background: #FCEBEB;
+    border: 2px solid #E24B4A;
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin: 10px 0;
+    font-size: 18px;
+    color: #791F1F;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    line-height: 1.7;
+  }
+  .danger-box .box-icon { font-size: 24px; flex-shrink: 0; }
+  .danger-box strong { color: #A32D2D; }
+
+  /* 景點卡片 */
+  .spot-card {
+    background: #fff;
+    border: 2px solid #ddd;
+    border-radius: 16px;
+    padding: 16px;
+    margin: 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .spot-card:hover { background: #f5f5f0; }
+  .spot-card:active { transform: scale(0.98); }
+  .spot-icon { font-size: 42px; }
+  .spot-name { font-size: 21px; font-weight: 700; color: #1a1a1a; }
+  .spot-bus { font-size: 15px; color: #555; margin-top: 5px; }
+
+  /* 公車號碼標籤 */
+  .bus-badge {
+    display: inline-block;
+    background: #1D9E75;
+    color: #fff;
+    border-radius: 8px;
+    padding: 3px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+
+  /* 進度條 */
+  .progress-bar {
+    width: 100%;
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #1D9E75;
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+
+  /* 導航按鈕列 */
+  .nav-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: 12px;
+    border: 2px solid #ccc;
+    background: #fff;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #1a1a1a;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .nav-btn:hover { background: #f0f0f0; }
+  .nav-btn:active { transform: scale(0.98); }
+  .nav-btn.primary {
+    background: #1D9E75;
+    color: #fff;
+    border-color: #1D9E75;
+  }
+  .nav-btn.primary:hover { background: #179163; }
+  .nav-btn.orange {
+    background: #E07B39;
+    color: #fff;
+    border-color: #E07B39;
+  }
+  .nav-btn.orange:hover { background: #c96e30; }
+
+  /* 首頁 hero */
+  .hero {
+    text-align: center;
+    margin-bottom: 24px;
+    padding-top: 12px;
+  }
+  .hero-emoji { font-size: 64px; margin-bottom: 10px; }
+  .hero-title { font-size: 28px; font-weight: 700; color: #1a1a1a; margin-bottom: 6px; }
+  .hero-sub { font-size: 17px; color: #666; }
+
+  /* 景點詳細頁 */
+  .spot-header {
+    text-align: center;
+    margin: 8px 0 6px;
+  }
+  .spot-header .emoji { font-size: 60px; }
+  .spot-title { text-align: center; font-size: 28px; font-weight: 700; margin-bottom: 8px; color: #1a1a1a; }
+  .spot-badge-row { text-align: center; margin-bottom: 16px; }
+  .spot-badge-row .bus-badge { font-size: 16px; padding: 4px 16px; }
+
+  /* 緊急狀況 */
+  .emergency-intro {
+    background: #FFF3E0;
+    border: 2px solid #E07B39;
+    border-radius: 16px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    font-size: 17px;
+    color: #5D3A1A;
+    line-height: 1.7;
+  }
+
+  /* 頁面間距 */
+  .page-top { padding-top: 8px; }
+
+  /* 響應式：手機 */
+  @media (max-width: 480px) {
+    body { padding: 8px; }
+    .app { padding: 8px; }
+    .title { font-size: 23px; }
+    .big-btn { font-size: 18px; padding: 16px 12px; }
+    .big-btn .icon { font-size: 30px; }
+    .step-content { font-size: 18px; }
+    .nav-btn { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== 首頁 ===== -->
+  <div class="screen active" id="home">
+    <div class="hero">
+      <div class="hero-emoji">🚌</div>
+      <div class="hero-title">台中公車學習APP</div>
+      <div class="hero-sub">我要學什麼？</div>
+    </div>
+    <button class="big-btn" onclick="show('learn-bus')">
+      <span class="icon">📚</span>
+      <span>我要學坐公車</span>
+    </button>
+    <button class="big-btn" onclick="show('spots-home')">
+      <span class="icon">🗺️</span>
+      <span>台中好玩的地方</span>
+    </button>
+    <button class="big-btn" onclick="show('emergency')">
+      <span class="icon">🆘</span>
+      <span>遇到危險怎麼辦</span>
+    </button>
+  </div>
+
+  <!-- ===== 學坐公車 選單 ===== -->
+  <div class="screen" id="learn-bus">
+    <div class="page-top">
+      <div class="title">📚 學坐公車</div>
+      <div class="subtitle">選一個主題：</div>
+    </div>
+    <button class="big-btn" onclick="show('step-before')">
+      <span class="icon">🔍</span>
+      <span>上車前要做什麼</span>
+    </button>
+    <button class="big-btn" onclick="show('step-onbus')">
+      <span class="icon">🎫</span>
+      <span>在公車上怎麼做</span>
+    </button>
+    <button class="big-btn" onclick="show('step-exit')">
+      <span class="icon">🔔</span>
+      <span>怎麼下車</span>
+    </button>
+    <button class="big-btn" onclick="show('step-pay')">
+      <span class="icon">💳</span>
+      <span>怎麼付錢</span>
+    </button>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('home')">⬅ 回首頁</button>
+    </div>
+  </div>
+
+  <!-- ===== 上車前 ===== -->
+  <div class="screen" id="step-before">
+    <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="title">🔍 上車前要做什麼</div>
+    <div style="margin-top:14px;">
+      <div class="step-row">
+        <span class="step-num">1</span>
+        <div class="step-content">上網查公車路線，<br>或打 <strong>1999</strong> 問</div>
+      </div>
+      <div class="step-row">
+        <span class="step-num">2</span>
+        <div class="step-content">帶好 <strong>愛心卡</strong> 或 <strong>零錢</strong></div>
+      </div>
+      <div class="step-row">
+        <span class="step-num">3</span>
+        <div class="step-content">找到 <strong>對的站牌</strong></div>
+      </div>
+      <div class="step-row">
+        <span class="step-num">4</span>
+        <div class="step-content">公車來了，要 <strong>招手</strong> 🤚</div>
+      </div>
+    </div>
+    <div class="good-box">
+      <span class="box-icon">✅</span>
+      <span>怕坐錯方向，可以問司機<br>我要去的站牌名字</span>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('learn-bus')">⬅ 返回</button>
+      <button class="nav-btn primary" onclick="show('step-onbus')">下一步 ➡</button>
+    </div>
+  </div>
+
+  <!-- ===== 在公車上 ===== -->
+  <div class="screen" id="step-onbus">
+    <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="title">🎫 在公車上怎麼做</div>
+    <div style="margin-top:14px;">
+      <div class="step-row">
+        <span class="step-num">1</span>
+        <div class="step-content">上車用 <strong>愛心卡</strong> 感應</div>
+      </div>
+      <div class="step-row">
+        <span class="step-num">2</span>
+        <div class="step-content">先找位子 <strong>坐好</strong></div>
+      </div>
+      <div class="step-row">
+        <span class="step-num">3</span>
+        <div class="step-content">沒位子，要站好，<br><strong>抓欄杆</strong> 或 <strong>拉環</strong></div>
+      </div>
+      <div class="step-row">
+        <span class="step-num">4</span>
+        <div class="step-content">包包要 <strong>背前面</strong>，<br>保護自己的東西</div>
+      </div>
+    </div>
+    <div class="danger-box">
+      <span class="box-icon">❌</span>
+      <span>公車上 <strong>不可以</strong> 喝飲料或吃東西</span>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('step-before')">⬅ 返回</button>
+      <button class="nav-btn primary" onclick="show('step-exit')">下一步 ➡</button>
+    </div>
+  </div>
+
+  <!-- ===== 怎麼下車 ===== -->
+  <div class="screen" id="step-exit">
+    <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="title">🔔 怎麼下車</div>
+    <div style="margin-top:14px;">
+      <div class="step-row">
+        <span class="step-num">1</span>
+        <div class="step-content">快到站了，按 <strong>下車鈴</strong></div>
+      </div>
+      <div class="step-row">
+        <span class="step-num">2</span>
+        <div class="step-content">公車 <strong>停好</strong> 才下車</div>
+      </div>
+      <div class="step-row">
+        <span class="step-num">3</span>
+        <div class="step-content">下車要 <strong>小心車子</strong> 🚗</div>
+      </div>
+    </div>
+    <div class="good-box">
+      <span class="box-icon">✅</span>
+      <span>坐過站了？<br>跟司機說你要去的地方</span>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('step-onbus')">⬅ 返回</button>
+      <button class="nav-btn primary" onclick="show('learn-bus')">完成 ✓</button>
+    </div>
+  </div>
+
+  <!-- ===== 怎麼付錢 ===== -->
+  <div class="screen" id="step-pay">
+    <div class="title">💳 怎麼付錢</div>
+    <div class="good-box" style="margin-top:14px;">
+      <span class="box-icon">💳</span>
+      <div>用 <strong>愛心卡</strong><br>上車感應一下就好</div>
+    </div>
+    <div class="step-box" style="margin-top: 10px;">
+      沒有卡片，用 <strong>零錢</strong><br><br>
+      <div class="step-row" style="margin-bottom:12px;">
+        <span class="step-num">1</span>
+        <div class="step-content">告訴司機你要去哪裡</div>
+      </div>
+      <div class="step-row" style="margin-bottom:12px;">
+        <span class="step-num">2</span>
+        <div class="step-content">把零錢放進 <strong>投幣箱</strong></div>
+      </div>
+      <div class="step-row" style="margin-bottom:0;">
+        <span class="step-num">3</span>
+        <div class="step-content"><strong>不找錢</strong>，要準備剛好的錢</div>
+      </div>
+    </div>
+    <div class="good-box">
+      <span class="box-icon">💡</span>
+      <span>卡片沒錢？<br>去 <strong>便利商店</strong> 存錢</span>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('learn-bus')">⬅ 返回</button>
+    </div>
+  </div>
+
+  <!-- ===== 景點首頁 ===== -->
+  <div class="screen" id="spots-home">
+    <div class="page-top">
+      <div class="title">🗺️ 台中好玩的地方</div>
+      <div class="subtitle">選一個景點：</div>
+    </div>
+    <div class="spot-card" onclick="show('spot-gaomei')">
+      <span class="spot-icon">🌊</span>
+      <div>
+        <div class="spot-name">高美濕地</div>
+        <div class="spot-bus"><span class="bus-badge">309</span>高美線</div>
+      </div>
+    </div>
+    <div class="spot-card" onclick="show('spot-guguan')">
+      <span class="spot-icon">♨️</span>
+      <div>
+        <div class="spot-name">谷關溫泉</div>
+        <div class="spot-bus"><span class="bus-badge">153</span>谷關線</div>
+      </div>
+    </div>
+    <div class="spot-card" onclick="show('spot-linjia')">
+      <span class="spot-icon">🏡</span>
+      <div>
+        <div class="spot-name">林家花園</div>
+        <div class="spot-bus"><span class="bus-badge">151</span>阿罩霧線</div>
+      </div>
+    </div>
+    <div class="spot-card" onclick="show('spot-dakeng')">
+      <span class="spot-icon">🌿</span>
+      <div>
+        <div class="spot-name">大坑步道</div>
+        <div class="spot-bus"><span class="bus-badge">66副</span>大坑線</div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('home')">⬅ 回首頁</button>
+    </div>
+  </div>
+
+  <!-- ===== 高美濕地 ===== -->
+  <div class="screen" id="spot-gaomei">
+    <div class="spot-header"><div class="emoji">🌊</div></div>
+    <div class="spot-title">高美濕地</div>
+    <div class="spot-badge-row"><span class="bus-badge">309 高美線</span></div>
+    <div class="step-box">
+      🚌 從 <strong>台中火車站</strong> 出發<br><br>
+      📍 站牌：<strong>18號風車</strong><br><br>
+      🌅 可以看海、看風車<br>
+      📷 可以散步、拍照
+    </div>
+    <div class="good-box">
+      <span class="box-icon">💡</span>
+      <span>路上還有百貨公司可以逛街</span>
+    </div>
+    <div class="good-box">
+      <span class="box-icon">🚌</span>
+      <span>307、679、688 公車也可以到</span>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('spots-home')">⬅ 返回</button>
+    </div>
+  </div>
+
+  <!-- ===== 谷關溫泉 ===== -->
+  <div class="screen" id="spot-guguan">
+    <div class="spot-header"><div class="emoji">♨️</div></div>
+    <div class="spot-title">谷關溫泉</div>
+    <div class="spot-badge-row"><span class="bus-badge">153 谷關線</span></div>
+    <div class="step-box">
+      🚌 從 <strong>高鐵台中站</strong> 出發<br><br>
+      📍 站牌：<strong>谷關站</strong><br><br>
+      🛁 可以泡溫泉<br>
+      🦶 谷關公園有<strong>免費泡腳池</strong><br>
+      🚴 可以騎腳踏車
+    </div>
+    <div class="good-box">
+      <span class="box-icon">🕐</span>
+      <div>遊客中心開放時間：<br><strong>早上 8:30 到 下午 5:30</strong><br>每天都開</div>
+    </div>
+    <div class="good-box">
+      <span class="box-icon">🚌</span>
+      <span>207、850 公車也可以到</span>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('spots-home')">⬅ 返回</button>
+    </div>
+  </div>
+
+  <!-- ===== 林家花園 ===== -->
+  <div class="screen" id="spot-linjia">
+    <div class="spot-header"><div class="emoji">🏡</div></div>
+    <div class="spot-title">林家花園</div>
+    <div class="spot-badge-row"><span class="bus-badge">151 阿罩霧線</span></div>
+    <div class="step-box">
+      🚌 從 <strong>高鐵台中站</strong> 出發<br><br>
+      📍 站牌：<strong>霧峰站</strong><br><br>
+      🏛️ 很漂亮的老房子（古蹟）<br>
+      📷 大家喜歡來拍照<br>
+      🍡 附近有很多小吃店
+    </div>
+    <div class="good-box">
+      <span class="box-icon">🎫</span>
+      <span>有<strong>身障手冊</strong>可以<strong>免費</strong>參觀</span>
+    </div>
+    <div class="good-box">
+      <span class="box-icon">🚌</span>
+      <span>200、50、17、281 公車也可以到</span>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('spots-home')">⬅ 返回</button>
+    </div>
+  </div>
+
+  <!-- ===== 大坑步道 ===== -->
+  <div class="screen" id="spot-dakeng">
+    <div class="spot-header"><div class="emoji">🌿</div></div>
+    <div class="spot-title">大坑步道</div>
+    <div class="spot-badge-row"><span class="bus-badge">66副 大坑線</span></div>
+    <div class="step-box">
+      🚌 從 <strong>松竹車站</strong> 出發<br><br>
+      📍 站牌：<strong>大坑 9 號步道</strong><br><br>
+      🌲 有很多步道可以走<br>
+      🌸 粉紅情人橋（晚上會發光！）<br>
+      🍢 9號步道有夜市，好吃好玩
+    </div>
+    <div class="danger-box">
+      <span class="box-icon">⚠️</span>
+      <span>66副大坑線 <strong>只有假日</strong> 才有車<br>（週六、週日）</span>
+    </div>
+    <div class="good-box">
+      <span class="box-icon">🚌</span>
+      <span>1、21 公車也可以到（平日也有）</span>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('spots-home')">⬅ 返回</button>
+    </div>
+  </div>
+
+  <!-- ===== 遇到危險怎麼辦 ===== -->
+  <div class="screen" id="emergency">
+    <div class="page-top">
+      <div class="title">🆘 遇到危險怎麼辦</div>
+    </div>
+    <div class="emergency-intro" style="margin-top:12px;">
+      遇到問題不要怕，<br>要勇敢說出來！
+    </div>
+    <div class="danger-box">
+      <span class="box-icon" style="font-size:28px;">😰</span>
+      <div>
+        <strong>有人騷擾你</strong><br>
+        要大聲說：<br>
+        「住手！我要叫人！」
+      </div>
+    </div>
+    <div class="danger-box">
+      <span class="box-icon" style="font-size:28px;">🔥</span>
+      <div>
+        <strong>公車失火了</strong><br>
+        找紅色 <strong>滅火器</strong>，<br>
+        告訴大家在哪裡
+      </div>
+    </div>
+    <div class="danger-box">
+      <span class="box-icon" style="font-size:28px;">🪟</span>
+      <div>
+        <strong>車門打不開</strong><br>
+        找 <strong>破窗器</strong>（在車窗旁邊），<br>
+        可以打破窗戶逃出去
+      </div>
+    </div>
+    <div class="good-box">
+      <span class="box-icon" style="font-size:28px;">📞</span>
+      <div>
+        公車有問題，打 <strong>1999</strong><br>
+        遇到危險，打 <strong>110</strong>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="show('home')">⬅ 回首頁</button>
+    </div>
+  </div>
+
+</div><!-- end .app -->
+
+<script>
+  function show(id) {
+    document.querySelectorAll('.screen').forEach(function(s) {
+      s.classList.remove('active');
+    });
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+</script>
+</body>
+</html>
